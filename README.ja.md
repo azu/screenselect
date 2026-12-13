@@ -6,15 +6,51 @@ ScreenSelectは、手前の小窓に隠れたUI要素を選び、小窓を含め
 
 ## 実機デモ
 
-[macOS標準の「計算機」でボタンをハイライトする様子を見る（WebM、約10秒）](docs/assets/calculator-live.webm)
-
 ポインターを数字キーから演算キーに移すと、青い枠がボタンを追いかけます。ラベルにはmacOSのアクセシビリティAPIから取得したボタン名が表示されます。
+
+https://github.com/user-attachments/assets/3a583e6e-7829-4a42-8768-44a6995b4290
 
 下の画像は、ScreenSelectで「計算機」を取り込んだ後のプレビューです。
 
 ![ScreenSelectのプレビューに表示されたmacOSの計算機](docs/assets/calculator-preview.png)
 
-https://github.com/user-attachments/assets/3a583e6e-7829-4a42-8768-44a6995b4290
+## 仕組み
+
+ScreenSelectでは、**どの窓を選ぶか**と**どの窓を画像に含めるか**を別々に決めます。前者は **Space** で、後者は **Include overlapping windows in screen captures** で切り替えます。同じ青枠でも、手前の小窓が写る場合と写らない場合があるのはこのためです。
+
+### ポインターを合わせてからプレビューが表示されるまで
+
+**Select on Screen** で要素をクリックしたときの流れです。
+
+```mermaid
+flowchart TD
+    A["AppKit · ポインターの位置を取得"] --> B["Core Graphics · 条件に合う窓を手前から選択"]
+    B --> C{"アクセシビリティAPIで<br/>要素の位置と大きさを取得できる？"}
+    C -->|はい| D["要素の範囲を使う"]
+    C -->|いいえ| E["窓全体の範囲を使う"]
+    D --> F["AppKit · NSBezierPath で青枠を描画"]
+    E --> F
+    F -->|ポインターを動かすか Space を押す| A
+    F -->|クリック| G{"重なった窓も画像に含める？"}
+    G -->|オフ| H["ScreenCaptureKit · 対象の窓だけを撮影"]
+    G -->|オン| I["ScreenCaptureKit · ScreenSelect を除いて<br/>画面を撮影"]
+    H --> J["青枠の範囲を切り出す"]
+    I --> J
+    J --> K["セルを検出できればその範囲に絞り<br/>プレビューを表示"]
+```
+
+### フレームワークとAPIの役割
+
+| macOSのフレームワーク・API | ScreenSelectでの役割 |
+| --- | --- |
+| [AppKit](https://developer.apple.com/documentation/appkit) | 透明な `NSPanel` でクリックやドラッグを受け取ります。`NSView` で対象の周囲を暗くし、ラベルを描きます。青枠は、角を丸めた `NSBezierPath` に白い線を引き、その上に少し細い青い線を重ねて描きます。 |
+| [Core Graphics](https://developer.apple.com/documentation/coregraphics/cgwindowlistcopywindowinfo%28_%3A_%3A%29) | `CGWindowListCopyWindowInfo` で窓の一覧を手前から順に取得し、ポインターの位置を含む最初の候補を選びます。初期状態では通常の窓（レイヤー0）だけが候補です。 |
+| [アクセシビリティAPI](https://developer.apple.com/documentation/applicationservices/1462077-axuielementcopyelementatposition?language=objc) | `AXUIElementCopyElementAtPosition` で、選んだ窓のアプリにポインター位置のUI要素を問い合わせます。要素の位置と大きさから青枠を決め、役割とテキストを `AXButton 7` のように表示します。 |
+| [ScreenCaptureKit](https://developer.apple.com/documentation/screencapturekit/sccontentfilter?changes=_8) | `SCContentFilter` で対象の窓だけを撮るか、ScreenSelectを除いた画面を撮るかを指定します。`SCScreenshotManager` で撮影し、選択範囲を切り出します。 |
+
+アプリから要素の位置や大きさを取得できない場合は、窓全体に枠を付けます。クリックした要素の説明が得られない場合は、撮影した画像の中でポインターを囲む連続した四辺を探し、セルまで絞り込みます。画素の色の差を使うので、空のセルも選べますが、薄い罫線を見落としたり、文字を罫線と誤認したりすることがあります。内蔵デモでは表の画像がすでにメモリ上にあるため、ポインターを合わせた時点でセルに枠を付けられます。
+
+選択画面の描画と入力処理は [main.swift](Sources/main.swift) に、窓の選択、UI要素の取得、撮影、罫線の検出は [Selection.swift](Sources/Selection.swift) にあります。
 
 ## ビルドと起動
 
@@ -44,8 +80,6 @@ UI要素の情報を読むには「アクセシビリティ」、画像を取得
 
 - **オフ**の場合、ドラッグを開始した窓の内側だけが写ります。
 - **オン**の場合、同じディスプレイにある他の窓も写ることがあります。機密情報が見えているときは使わないでください。
-
-ポインターの位置にある要素の情報をアプリから取得できない場合は、窓全体が候補になります。セルの検出には色の差を使うため、薄い罫線を見落としたり、文字を罫線と誤認したりすることがあります。
 
 ScreenSelectはローカルで動作します。質問の送信やAIサービスへの接続は行いません。
 

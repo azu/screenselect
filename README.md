@@ -6,15 +6,51 @@ ScreenSelect is a macOS app that lets you select a UI element behind a floating 
 
 ## Live demo
 
-[Watch ScreenSelect highlight buttons in the macOS Calculator app (WebM, 10 seconds)](docs/assets/calculator-live.webm)
-
 As the pointer moves from digits to operators, the blue outline follows each button. The label shows the button name reported by the macOS Accessibility API.
+
+https://github.com/user-attachments/assets/3a583e6e-7829-4a42-8768-44a6995b4290
 
 The screenshot below shows ScreenSelect previewing a capture of Calculator.
 
 ![ScreenSelect showing a preview of the macOS Calculator window](docs/assets/calculator-preview.png)
 
-https://github.com/user-attachments/assets/3a583e6e-7829-4a42-8768-44a6995b4290
+## How it works
+
+ScreenSelect makes two independent decisions. **Space** changes which window the pointer can select. **Include overlapping windows in screen captures** changes which windows appear in the image. That’s how the same blue outline can yield two different captures.
+
+### From pointer to preview
+
+This flow shows what happens when you click an element in **Select on Screen** mode.
+
+```mermaid
+flowchart TD
+    A["AppKit · Read the pointer position"] --> B["Core Graphics · Pick the first eligible window"]
+    B --> C{"Does the app expose element bounds<br/>through the Accessibility API?"}
+    C -->|Yes| D["Use the element bounds"]
+    C -->|No| E["Use the window bounds"]
+    D --> F["AppKit · Draw the blue outline with NSBezierPath"]
+    E --> F
+    F -->|Move pointer or press Space| A
+    F -->|Click| G{"Include overlapping windows?"}
+    G -->|Off| H["ScreenCaptureKit · Capture the target window"]
+    G -->|On| I["ScreenCaptureKit · Capture the display<br/>excluding ScreenSelect"]
+    H --> J["Crop to the outline"]
+    I --> J
+    J --> K["Refine to a cell when possible<br/>and show the preview"]
+```
+
+### Frameworks and APIs
+
+| macOS framework or API | Role in ScreenSelect |
+| --- | --- |
+| [AppKit](https://developer.apple.com/documentation/appkit) | A transparent `NSPanel` receives clicks and drags. An `NSView` dims the surrounding area and draws the label. It strokes the same rounded `NSBezierPath` twice, first in white and then with a narrower blue line. |
+| [Core Graphics](https://developer.apple.com/documentation/coregraphics/cgwindowlistcopywindowinfo%28_%3A_%3A%29) | `CGWindowListCopyWindowInfo` lists windows from front to back. ScreenSelect picks the first eligible window under the pointer. By default, it considers only standard windows (layer 0). |
+| [Accessibility API](https://developer.apple.com/documentation/applicationservices/1462077-axuielementcopyelementatposition?language=objc) | `AXUIElementCopyElementAtPosition` queries the app that owns the selected window. The element’s position and size determine the outline. Its role and text supply the label, such as `AXButton 7`. |
+| [ScreenCaptureKit](https://developer.apple.com/documentation/screencapturekit/sccontentfilter?changes=_8) | `SCContentFilter` selects either the window alone or the display excluding ScreenSelect. `SCScreenshotManager` takes a snapshot, which ScreenSelect crops to the selected area. |
+
+If the app provides no usable element bounds, ScreenSelect outlines the window. When a click yields no descriptive text, ScreenSelect can narrow the capture to a cell by looking for four continuous edges around the pointer. This uses pixel contrast, so it works on empty cells but can miss faint borders or mistake text for an edge. The built-in demo already has the table image in memory and can highlight cells as you hover.
+
+See [main.swift](Sources/main.swift) for the overlay and input handling, and [Selection.swift](Sources/Selection.swift) for window selection, accessibility queries, capture, and edge detection.
 
 ## Build and run
 
@@ -44,8 +80,6 @@ To see how overlapping windows affect the image, stay in **Standard windows only
 
 - **Off** — The capture stays within the window where you started dragging.
 - **On** — The capture can include other windows on the same display. Avoid using this mode when sensitive information is visible.
-
-If an app exposes no accessible element at the pointer, ScreenSelect falls back to the whole window. Cell detection relies on color contrast and can miss faint borders or mistake text for an edge.
 
 ScreenSelect runs locally. It does not send prompts or connect to an AI service.
 
