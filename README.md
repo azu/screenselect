@@ -12,6 +12,8 @@ The screenshot below shows ScreenSelect previewing a capture of Calculator.
 
 ![ScreenSelect showing a preview of the macOS Calculator window](docs/assets/calculator-preview.png)
 
+https://github.com/user-attachments/assets/3a583e6e-7829-4a42-8768-44a6995b4290
+
 ## Build and run
 
 ScreenSelect requires macOS 14 or later. To build it, you need Swift 6 and the macOS SDK. If you already have the app, skip the build command.
