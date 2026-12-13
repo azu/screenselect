@@ -1,57 +1,59 @@
-# 画面選択の比較
+# Comparing screen selections
 
-[ScreenSelect](../../product.md)で、重なりと枠の決め方を調べる。質問への回答、他アプリの操作、録音、常時監視は対象外とする。
+[日本語](requirements.ja.md)
 
-## ユーザーストーリーと受け入れ条件
+[ScreenSelect](../../product.md) lets users investigate window overlap and how the app determines selection bounds. Answering questions, controlling other apps, recording audio, and continuous monitoring are out of scope.
 
-### 同じ場所で窓を切り替えたい
+## User stories and acceptance criteria
 
-Scenario: 浮動パネルの下に表がある場合、背後と手前を比較できる
+### Switch windows at the same point
 
-- Given: 権限不要のサンプルで表に小窓が重なっている。
-- When: 重なった場所でSpaceを押す。
-- Then: 通常の窓だけを選ぶ状態とInclude floating windows状態が切り替わり、対象名と枠が変わる。確定時の画像には選んだ側だけが写る。
+Scenario: Compare a floating panel with the table beneath it
 
-### 実際のアプリで枠の根拠を知りたい
+- Given: The built-in sample shows a panel over a table without requiring permissions.
+- When: The user presses Space where the two windows overlap.
+- Then: The mode switches between “Standard windows only” and “Include floating windows”. The target name and outline change. The resulting image shows only the selected target.
 
-Scenario: アプリが要素の位置を返す場合、要素と窓を区別できる
+### Understand what determines the outline in another app
 
-- Given: 利用者が他アプリの選択を開始した。
-- When: 要素にポインターを合わせてクリックする。
-- Then: 青枠と取得元を確認でき、元アプリにクリックは届かない。画像が取得できれば選択箇所を表示する。
+Scenario: Distinguish an element from its window when the app provides its bounds
 
-Scenario: 要素の説明がない場合、罫線を手掛かりにできる
+- Given: The user has started selecting a target in another app.
+- When: The user points to an element and clicks.
+- Then: The user sees a blue outline and the source of the selection. The underlying app receives no click. If capture succeeds, the preview shows the selected region.
 
-- Given: 大きな領域に明瞭な罫線がある。
-- When: 説明のない領域の内側を選ぶ。
-- Then: 小さい四辺を検出できた場合は画像由来と表示し、判定できない場合は元の枠を維持する。
+Scenario: Use grid lines when an element has no description
 
-Scenario: 権限不足や対象消失の場合、取得の失敗を識別できる
+- Given: A large region has clear grid lines.
+- When: The user selects a point inside an unlabeled region.
+- Then: If four edges enclose a small rectangle, the result identifies the image as the source of the bounds. Otherwise the original bounds remain in effect.
 
-- Given: 要素または画像にアクセスできない。
-- When: 対象を確定する。
-- Then: 利用できない情報を明示し、以前の画像を結果に使わない。
+Scenario: Identify a failed capture when access is missing or the target disappears
 
-### 操作をやめたい
+- Given: The element or its image is unavailable.
+- When: The user confirms the selection.
+- Then: ScreenSelect identifies the missing information and never presents a previous image as the new result.
 
-Scenario: 確定前に中止した場合、選択を終了する
+### Preview the target before confirming
 
-- Given: 選択中である。
-- When: Escを押す。
-- Then: 枠が消え、結果を追加せず開始画面に戻る。
+Scenario: Follow the pointer without quitting when live selection starts
 
-## 機能要件と成功指標
+- Given: The main window is open.
+- When: The user clicks “Select on Screen” and moves the pointer over different targets.
+- Then: The selection panel stays open. The area outside the target dims, and the blue outline and label follow the target. Esc returns to the main window.
 
-通常の窓を初期対象にする。実画面では窓単体と、自分の表示だけを除く合成画面の撮影を選べる。手動ドラッグでも範囲を指定できる。サンプルの重なりで2通りの画像と、罫線の内側で1セルの選択を再現できることを指標とする。
+### Cancel a selection
 
-## データ要件と安全性
+Scenario: Cancel before confirming
 
-座標、窓の名前と重なり、要素の説明、画像は同じ選択に対応させる。画面や文字には個人情報を含み得るため、外部サービス、ファイル保存、クリップボードへの自動転送は使わない。権限の許可は利用者に委ねる。
+- Given: A selection is in progress.
+- When: The user presses Esc.
+- Then: The outline disappears and the main window returns without a new result.
 
-### 確定する前に選択対象を確認したい
+## Behavior and success criteria
 
-Scenario: 実画面の選択を始めた場合、アプリが終了せずハイライトが追従する
+Start with standard windows only. For live captures, let the user choose between a single window and a composite of the display that excludes ScreenSelect itself. Support dragging to select an area. Users should be able to reproduce two distinct images at the same point in the overlapping sample windows and isolate a single cell within the grid.
 
-- Given: 開始画面が開いている。
-- When: 「Select on Screen」を押し、異なる対象の上にポインターを動かす。
-- Then: 選択画面が維持され、対象の外側は暗くなり、青い枠と名前が移動する。Escで開始画面に戻る。
+## Data and privacy
+
+Coordinates, window names and stacking order, element descriptions, and images must refer to the same selection. Screen content and text may contain personal information. Keep them out of external services, files, and automatic clipboard transfers. Let the user decide whether to grant permissions.

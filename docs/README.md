@@ -1,3 +1,5 @@
 # ScreenSelect
 
-[調査記録](research.md)で根拠と限界を確認し、[Product](products/screenselect/product.md)、[選択の要件](products/screenselect/features/pick/requirements.md)、[設計](products/screenselect/features/pick/design.md)の順に読む。
+[日本語](README.ja.md)
+
+Start with the [research notes](research.md) for the evidence and its limits. Then read the [product overview](products/screenselect/product.md), [selection requirements](products/screenselect/features/pick/requirements.md), and [design](products/screenselect/features/pick/design.md) in order.

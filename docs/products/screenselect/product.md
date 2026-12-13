@@ -1,17 +1,19 @@
 # ScreenSelect
 
-## 背景と利用者
+[日本語](product.ja.md)
 
-macOSの画面選択を実装する開発者は、手前にある小窓が選択から消えたり、表の一部だけに枠が付いたりする理由を映像だけでは切り分けられない。
+## Background and audience
 
-## 提供価値と主要な概念
+Developers building screen selection tools for macOS can see a floating panel disappear from a capture or a highlight snap to one cell in a table. A video alone rarely explains how the app chose that region.
 
-同じ位置で条件を変え、対象の窓、アプリが公開した要素、画像の境界を区別できる実験用アプリを提供する。ここでの「対象」は操作を送る相手ではなく、情報の取得元を指す。
+## Value and key concepts
 
-## 機能の一覧と成功の定義
+ScreenSelect lets developers change selection settings while keeping the pointer in the same place. They can distinguish the selected window, the UI element exposed by the app, and the boundaries detected in the image. A target is the source of information. It receives no input from the selection.
 
-画面選択の比較を提供する。どの窓を選び、何から枠を決め、実際に何が写ったかを利用者が説明できれば成功とする。
+## Features and success criteria
 
-## 開発指針と保証
+ScreenSelect lets users compare screen selections. A successful comparison lets the user explain which window was selected, what determined the outline, and what appeared in the image.
 
-実データを外部へ送らず、サンプルで先に試せるようにする。観測と推定を分ける。ローカル実験用のため稼働率保証は設けない。
+## Principles and guarantees
+
+Let users start with sample data and keep real captures on their device. Distinguish observations from inferences. This local experiment has no uptime guarantee.

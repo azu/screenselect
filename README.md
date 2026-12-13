@@ -1,5 +1,7 @@
 # ScreenSelect
 
+[日本語](README.ja.md)
+
 ScreenSelect is a macOS app that lets you select a UI element behind a floating window and capture it with or without the window in front. It was built to investigate why Grok Bot sometimes skips floating windows during screen selection.
 
 ## Live demo
@@ -70,4 +72,4 @@ The script never records your desktop, moves your pointer, or requests Screen Re
 
 ## Background
 
-The [research notes](docs/research.md) include recording timestamps, the Grok Bot version examined, identifiers for tracing the selection logic, and open questions. The [requirements and design](docs/README.md) are maintained with sdev. Both resources are in Japanese.
+The [research notes](docs/research.md) include examples of how window selection, element bounds, and capture sources affect the result. The [requirements and design](docs/README.md) are maintained with sdev.
